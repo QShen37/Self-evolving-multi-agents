@@ -1,0 +1,138 @@
+Scout Sketch: Finding promising items in data streams
+
+promising item：在多个连续的时间窗口某个item频率展现一个向上的趋势（可以有一些轻微的下降）
+Introduction
+背景：
+● 社交网路中的个性化推荐、攻击检测
+● Sketch：一种概率数据结构，有效运用于以更少的内存负载处理大规模以及高速的数据流（以一种紧缩的结构来压缩并存储大量的信息）
+现有工作缺陷：
+● 大部分传统的数据流测量任务主要集中在寻找top-k出现频率的items、重频项查询、 流量或数据分布的显著变化探测
+● 现有工作忽略了对数据流中item频率增长趋势的研究，只有当频率超出某一阈值，现有工作才会识别这些item
+● 尽管某些工作（例如X-Sketch）可以有效地检测到满足大约恒定因子变化的项目，但它需要严格的拟合功能，并且无法忍受不一致的增长率。
+引申问题
+● 需要一个可以找出在多个连续时间窗口中有近似连续的增长趋势的promising items的方案
+● 更关注promising items的整体上升趋势，忽略短时间内的频率波动
+● 频率波动的幅度和持续时间必须小于一定阈值
+受益应用：
+● 在社交网络中，可以通过找到promising items来确定正在发酵的潜在的热门事件或新闻；为网络用户提供更好的产品建议。
+● 在计算机网络中，我们可以预先分配足够的带宽，以通过将网络流量视为数据流来主动防止可能的网络拥塞。
+● 将缓存行抽象为item，我们可以选择最合适的缓存行替换，最大程度减少替换造成的性能损失。
+● 对于网络攻击检测，当前和最近的时间窗口中promising items更可能是潜在攻击者。
+挑战：
+● 一个数据流包含大量的item，难以用很小的存储空间准确记录所有item的频率。并且需要保留多个时间窗口的item频率，从而导致加剧内存消耗
+● 处理数据项的速度必须足够快，以赶上高速数据流，从而保证在时间窗口结束时能实时报告promising items（需要将当前items频率与之前的items进行比较）
+● promising属性在数据流中并不是显性的，比起其他探测方案更加具有挑战性
+解决方法：
+● Filter：受布隆过滤器和CMSketch启发，设计了一个相似的结构，在每个时间窗口内去除低频items
+● Finder：
+  ○ 负责promising items的检测，包含多个buckets，每个bucket包含数量相同的cells，每个cell中存储一个潜在item的一些必要信息。
+  ○ 设计了一种替换策略放置一些非promising items占据cells时间过长，该策略涉及到了fresh item的保护器
+  ○ 在替换策略中也考虑到了将item频率的增长速度作为指标
+  ○ 在时间窗口结束时，Finder进行promising item的探测和更新
+主要贡献：
+1. 提出一种新的模式promising items，预先识别出频率会超出特定阈值的item。
+2. 提出了一种新颖的结构ScoutSketch，以有限的时间消耗实时准确地找出promising items，分析了理论性能，进行了广泛的实验。
+问题描述&相关工作
+问题描述：
+数据流：，e 表示item标识，t 表示时间窗口。
+：数据流中item e 在时间窗口 t 中出现。
+D ：0≤D≤1，衰变因子阈值
+ρ1 ：最长波动周期
+G ：promising items的增长因子阈值
+定义1：[Legal Non-growth Period] 考虑D 、ρ1 、G 以及时间窗口索引t，对于promising items来说，Legal Non-growth Period [t, t + T]必须满足：
+
+ft ：基准频率值，表示item在窗口t的频率，item在第一个时间窗口的频率值
+公式1、2：频率波动范围
+公式3：通过限制时间窗口数量来保证符合最长波动周期
+[t, t]也可视为一个Legal Non-growth Period。
+定义2：[Promising Items]  假设 e 在 [Ts ,Tc ]是promising的，将此时间段划分为n个连续的子时间段，每个子时间段都符合上述Legal Non-growth Period定义，用Pk表示[TP(k−1)+1, TP(k) ]，k∈[1, n]；用Vk表示Pk的基准频率值；则这个时间段中的 e 要满足以下条件：
+
+公式4表示后继Legal Non-growth Period的基准频率值不能低于增长因子×前一个时间段的基准频率值
+公式5表示对于一个item，当连续的Legal Non-growth Period的数量不低于 ρ2 时，就可被报告为一个promising item
+公式6表示一个item整个时间段的基准频率值必须高于阈值 ρ3 。
+Objective：准确即时地利用有限的存储在数据流中寻找所有的promising item。
+相关工作（忽略特定数据项的增长趋势）
+经典Sketch：
+CM sketch：测量item频率最经典的算法；
+CM-CU sketch：基于CM sketch优化insertion策略，不对所有哈希函数计算得到的计数位置加1，只对计算得到的计数值最小的位置加1；
+相关Sketch工作：
+时间相关
+Sketch 名称	主要应用	特点
+X-Sketch	高效数据查询、压缩存储	适用于高维数据，模式匹配与频率查询优化
+BurstSketch	突发流量检测	适用于网络安全，突发数据检测
+JoinSketch	关联查询（Join）	优化流数据的 Join 计算
+DUET	高频数据更新	适用于持续更新的数据流，如流量计数
+LTC	计数统计	适用于时间窗口统计，降低存储需求
+PISketch	隐私保护计算	结合差分隐私，防止数据泄露
+PeriodicSketch	周期性数据分析	适用于 IoT 和定期数据模式挖掘
+SteadySketch	稳态数据流	适用于长期数据监测，优化存储
+考虑时间维度
+Sketch 名称	主要应用	特点
+Hokusai Sketch	大规模流数据统计	采用分层存储，适用于高效查询和频率估计
+Time-Adaptive Sketch	时序数据分析	适应时间变化，提高动态数据流分析的准确性
+StairSketch	分布估计	采用阶梯式存储结构，优化流数据查询
+DAKPCF	流数据去重、频率估计	结合概率计数，适用于高效去重和频率统计
+Scout Sketch
+数据结构
+可以用一个简单的列表来记录所有item的标识并且采用CM sketch在每个时间窗口存储所有item的近似频率值。
+↓ 方案缺陷
+无法容忍消耗的存储空间，处理速度收到大量的插入删除操作的限制。
+↓ 解决方案
+Scout Sketch（包含Filter和Finder两部分）
+
+Filter：
+设计了一个基于布隆过滤器的filter，此结构包含一个计数数组和d个哈希函数，计数数组大小统一，可根据需要配置该参数：
+● 对于每个传入的item，我们首先需要将它映射到finder的一个bucket中并且检查是否已经被存储；
+● 如果没有单元格存储过，说明当前时间它的总频率未达到阈值ρ3 ，然后我们将通过d个哈希函数将它映射到相应的d个计数器中；
+● 当且仅当这d个计数器中当前处理item的最小计数值不低于阈值ρ3 ，才会进入Finder；
+● 在每个时间窗口结束时，Filter中的计数数组将会被重置。
+Finder：
+对于传入的items，使用哈希函数进行bucket索引的定位。每个bucket中的每个单元格中包含：
+● item标识符ID
+● 记录当前时间窗口item频率的计数器Vc
+● 存储当前非增长期的基准频率值的计数器Vm
+● 保存连续的非增长期数量的计数器Np
+● 保存当前非增长期中包含的时间窗口数量的计数器Nd
+● 记录开始时间窗口索引的计数器Ts
+Scout sketch操作：
+Insertion
+考虑一个传入的item e ，首先基于 g(·) 哈希函数将其映射到Finder的bucket中。
+1. 如果在哈希得到的bucket的cell中已经存储了e，直接对计数器Vc ＋1。
+2. 如果没有存储，就在Filter中采用d个哈希函数hi (·) i∈[1,d] 进行映射。
+  a. 如果d个哈希后得到的最小值没有达到阈值ρ3-1，更新这些计数器中的最小值＋1（CU策略）
+  b. 如果最小值达到阈值ρ3-1，则将 e 通过 g(e) 插入Finder
+有以下两种情况：
+case1：e 不在bucket中，bucket中仍然存在空的cells，随机选择一个cell并且将e (ID、Vc 、Vm 、Np 、Nd 、Ts )插入。
+case2：e不在bucket中，bucket已满。提出了一种新颖的替换操作：
+1. 首先，设置了一个保存期ρ4，在ρ4 时间窗口内被插入的item不会被清除。基于此，可以保证在最近时间窗口中插入的没有足够时间来证明增长趋势的item可以得到有效保存。
+2. 在替换过程中采用item非增长期的平均长度 ε 作为一个评估指标，该评估指标通过ε = (t - Ts)/Np计算得出。
+  a. 对于在bucket中停留很长时间（大于ρ4）的item，ε 大则表示该item的频率的增长速度很慢。（说明平均非增长期长）
+3. 将具有最大ε 作为需要替换的候选项，如果超出给定阈值ρ5 ，丢弃该item并且清除cell，并根据case1的情况插入新的item。
+极端case：如果当前bucket不为空且所有的item保留时间都在保存期内，则直接将传入的item丢弃。
+Detection
+在每个时间窗口结束时，我们会检查所有的非空cells。根据每个cell中的Vc 和 Vm ，有以下三种情况：
+case1：如果Vc ≥ G×Vm ，将此时作为非增长期的新起点。
+1. 首先，增加item非增长期的长度Np+1→Np，并且用Vc 来更新Vm
+2. 然后，检查Np 的值，如果等于阈值ρ2 ，表明该item是promising的，报告该item的ID、开始时间窗口 Ts 以及结束时间窗口 t 。
+  a. 此时我们会将 Np-1→Np ，从而确定是否该item在接下来的时间窗口中仍然保持promising（节省存储空间）。
+3. 设置1→Nd 以及 0→Vc ，为下一个窗口做准备
+case2：如果Vc < D×Vm ，表明当前item频率发生急剧下降，违反非增长期的定义，将该item丢弃并且清除cell
+case3：如果D×Vm＜Vc< G×Vm ，表明当前非增长期的时间窗口数需要增加。我们需要检查 Nd 是否达到阈值ρ1
+1. 如果Nd = ρ1 ，表明当前非增长期的时间窗口数量在更新(+1)后将超出限制，该item不再满足promising的定义。直接清除该item所在的cell。
+2. 否则Nd +1 → Nd ， 在进行报告时需要 0→Vc 。
+探测操作结束后，需要将Filter的计数器重置。
+
+Performance Analysis
+Theorem 1：当存储在Scout sketch中的一个item被判定为promising item或清除时，时间窗口数量的上界不会超过
+Proof 1 ：对于item e，最坏情况即为除了最后一个所有的非增长期都达到了最大值ρ1 ，如果最后一个非增长期符合条件，就会在 Np 达到 ρ2 时报告 e 或者在 Nd 达到 ρ1 时清除 e 。
+
+Theorem 2：对于bucket中已经存在的item，用于判断的剩余所需时间窗口的上限不超过。
+Proof 2 ：对于已经存入bucket中的item，同理于Theorem 1，除了最后一个所有非增长期最多为 ρ1 。
+
+Theorem 3：对于每个item所有操作的时间复杂度均处于常数级。
+Proof 3 ：基于有最大时间消耗的情况来证明：
+● 对于e，进行Hash函数 g(·) 的计算会使用 O(1) 时间，并消耗 O(c) 时间遍历桶，其中 c 是每个桶中的cell数。
+● 当发现Finder中没有存储 e ，就会通过 d 个Hi(·) 来定位Filter中的计数器，时间复杂度为O(d)；
+● 假设 e 通过了Filter，就会再次哈希并且寻找 cell 来存储它，时间复杂度为O(c)；
+● 对于detection操作，我们只需要比较Vc 、Vm 、Np 、Nd 的值，因此时间复杂度也为常数级；
+● Filter的刷新操作也是常数级。

@@ -1,0 +1,14 @@
+Address,Paper,data,cite,state
+Data/Knapsack Problem/new KPCG,A new combinatorial branch-and-bound algorithm for the Knapsack Problem with Conflict Graph,2015,642,done
+Data/Knapsack Problem/KPCG,A Branch-and-Bound Algorithm for the Knapsack Problem with Conflict Graph,2013,543,done
+Data/LLM-agent/ARG-Designer,Assemble Your Crew: Automatic Multi-agent Communication Topology Design via Autoregressive Graph Generation,2025,135,done
+Data/LLM-agent/Comedy,Beyond Retrieval: Embracing Compressive Memory in Real-World Long-Term Conversations,2024,153,todo
+Data/LLM-agent/G-Memory,G-Memory: Tracing Hierarchical Memory for Multi-Agent Systems,2025,143,done
+Data/LLM-agent/MemoryBank,MemoryBank: Enhancing Large Language Models with Long-Term Memory,2024,158,todo
+Data/LLM-agent/ReadAgent,ReadAgent: A Human-Inspired Reading Agent with Gist Memory,2023,343,todo
+Data/Regionless/AgRank,Cost-Effective Low-Delay Cloud Video Conferencing,2020,23,done
+Data/Regionless/Cost-Minimizing,Cost-Minimizing Bandwidth Guarantee for Inter-Datacenter Traffic,2014,340,todo
+Data/Regionless/MultiGreen,MultiGreen: Cost-Minimizing Multi-source Datacenter Power Supply with Online Control,2016,203,todo
+Data/Regionless/TrafficShaper,TrafficShaper: Shaping Inter-Datacenter Traffic to Reduce the Transmission Cost,2018,324,done
+Data/Regionless/WorkloadCompactor,WorkloadCompactor: Reducing datacenter cost while providing tail latency SLO guarantees,2021,243,todo
+Data/Sketch/ScoutSketch,Scout Sketch: Finding promising items in data streams,2023,24,done

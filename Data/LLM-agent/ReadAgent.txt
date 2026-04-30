@@ -1,0 +1,22 @@
+ReadAgent: A Human-Inspired Reading Agent with Gist Memory
+论文旨在解决问题： 如何让 LLM 在超长文本（远超上下文窗口）上进行有效理解与推理，而不仅仅是“塞更多 token”？
+问题：
+更大的 context ≠ 更好的长文理解
+显式上下文长度限制：Transformer LLM 有固定 context window（8K / 32K / 128K 等），超出窗口内容 无法被直接处理
+隐式性能退化：即使输入没有超过窗口上限，性能也会随长度增长而下降：关键信息被淹没，推理链变长、注意力分散
+与人类阅读能力的关键差距：LLM 与人类阅读方式（低成本的全局语义 + 按需访问局部细节）差距并不只是“记忆容量”，而是认知机制不同。
+人类会长期记忆这段在讲什么、人物动机、整体脉络等
+需要细节时不靠记忆，而是靠回去翻阅原文
+ReadAgent核心思想： 让 LLM 像人一样“读书”：先形成全局要义记忆，再根据任务需要回看原文细节，是 一个 完全基于 prompting 的 LLM agent 系统。
+ReadAgent 的三个核心步骤：
+Episode Pagination（阅读分页）
+LLM 边读边判断“这里该停一下了”
+将连续文本切分为多个 语义连贯的片段（episodes / pages）
+Memory Gisting（要义记忆压缩）
+对每一页 page生成一个 短小的 gist（要义摘要），并保留来源信息（如页码、章节）
+相当于“我大概记得这本书每一章在讲什么”
+Interactive Look-up（交互式查阅）关键创新点
+给定任务（如 QA、总结、推理），LLM只看所有 gist，判断“我需要回看哪几页？”
+将相关 gist 对应原始 page 原文一起放入上下文
+数据集：已有数据集NarrativeQA、QMSum、QuALITY
+评判方案：由LLM rater进行判断，通过对该长文本给出一个问题，对比LLM给出答案以及真实答案进行判断。
